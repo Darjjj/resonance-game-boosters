@@ -52,8 +52,8 @@ Built with compatibility in mind, without replacing game assets or installing
 executable patches. Other mods using the same hotkeys or changing timing,
 resources or HUD opacity may conflict. Hotkeys are configurable.
 
-Supported Steam build: **24250053**. Executable SHA256:
-`B8C588E46EBADBE37FECA7BDF2DA0AE63A8538099D14A53EC0C2241B086E5FFA`.
+Supported Steam build: **27109489** (December 2026 update). Executable SHA256:
+`B0B3829B3ACEEBA7767656B7EDE8AFF6EB4C6E4D565E543B3ED15A3488E84221`.
 Unsupported executables are rejected before integration unless
 `AllowUnknownExecutable=1`, and even then only while the game code the mod
 relies on is unchanged.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Works with the December 2026 game update (Steam build 27109489). Earlier game builds are no longer supported.
+
 ## 1.2.0
 
 - Fixed the other booster keys changing the battle speed while Turbo Mode was off.

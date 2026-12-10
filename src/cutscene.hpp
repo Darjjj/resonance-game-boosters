@@ -16,7 +16,7 @@ static std::wstring name(std::uint64_t value) {
     wchar_t buffer[1024]{};
     String output{buffer, 0, 1024};
     using Append = void(*)(const std::uint64_t*, String*);
-    reinterpret_cast<Append>(image + 0x13763A0)(&value, &output);
+    reinterpret_cast<Append>(image + AppendString)(&value, &output);
     if (output.data != buffer || output.count < 1 || output.count > 1024) return {};
     std::wstring result(buffer, static_cast<std::size_t>(output.count - 1));
     cache.emplace(value, result);

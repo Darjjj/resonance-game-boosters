@@ -24,7 +24,7 @@ static bool discover() { return game_api::discover(functions,cursor); }
 struct Units { std::uintptr_t data = 0; int count = 0, capacity = 0; };
 static bool native_units(std::uintptr_t world, Units& out) {
     using Lookup = std::uintptr_t(*)(void*);
-    auto subsystem = reinterpret_cast<Lookup>(image + 0x4F3BA80)(reinterpret_cast<void*>(world));
+    auto subsystem = reinterpret_cast<Lookup>(image + BattleLookup)(reinterpret_cast<void*>(world));
     Object object{};
     std::uint32_t serial = 0;
     std::uintptr_t manager = 0;

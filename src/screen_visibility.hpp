@@ -22,7 +22,7 @@ static std::wstring read_name(std::uint64_t value) {
     auto key=static_cast<std::uint32_t>(value);
     std::uintptr_t block=0;
     std::uint16_t header=0;
-    if (!read(image+0x9CA1280+0x10+(key>>16)*8,block) ||
+    if (!read(image+NamePool+0x10+(key>>16)*8,block) ||
         !read(block+(key&65535)*2,header)) return {};
     auto length=header>>6;
     // Native class names used here are ASCII. Unicode subclasses still walk
@@ -176,7 +176,7 @@ static bool blocked(int budget=2048) {
     bool hidden=false,other_hidden=false;
     battle_discovery::Snapshot battle_objects;
     std::uintptr_t current_world=0;
-    read(image+GWorld,current_world);
+    current_world=::current_world();
     for(auto it=candidates.begin();it!=candidates.end();) {
         auto kind=classify(*it);
         if(kind==Kind::Other) { it=candidates.erase(it); continue; }
@@ -233,7 +233,7 @@ static bool blocked(int budget=2048) {
             std::uintptr_t world=0,instance=0,task=0;
             Object world_object{},instance_object{},manager_object{},task_object{};
             std::uint32_t serial=0;
-            if (read(image+GWorld,world) && live(world,world_object,serial) &&
+            if ((world=::current_world()) && live(world,world_object,serial) &&
                 read(world+0x228,instance) && live(instance,instance_object,serial) &&
                 live(*it,manager_object,serial) && manager_object.outer==instance &&
                 read(*it+0x38,task) && classify(task)==Kind::TitleTask &&

@@ -2,7 +2,7 @@ param([string]$GameRoot = 'C:\Steam\steamapps\common\FINAL FANTASY RESONANCE', [
 $ErrorActionPreference = 'Stop'
 $bin = Join-Path $GameRoot 'FFRS\Binaries\Win64'
 $exe = Join-Path $bin 'FFRS-Win64-Shipping.exe'
-if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne 'B8C588E46EBADBE37FECA7BDF2DA0AE63A8538099D14A53EC0C2241B086E5FFA') {
+if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne 'B0B3829B3ACEEBA7767656B7EDE8AFF6EB4C6E4D565E543B3ED15A3488E84221') {
     if (!$AllowUnknownExecutable) { throw 'Unsupported executable; nothing installed. Pass -AllowUnknownExecutable to install anyway.' }
     Write-Warning 'Unsupported executable. The plugin runs on it only with AllowUnknownExecutable=1 in its INI, after its own layout check.'
 }

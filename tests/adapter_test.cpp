@@ -25,7 +25,7 @@ int main() {
     image = reinterpret_cast<std::uintptr_t>(VirtualAlloc(nullptr, 0xA000000,
         MEM_RESERVE, PAGE_READWRITE));
     assert(image);
-    for (auto offset : {GWorld, GObjects}) {
+    for (auto offset : {GEngine, GObjects}) {
         assert(VirtualAlloc(reinterpret_cast<void*>((image + offset) & ~0xFFFULL),
             4096, MEM_COMMIT, PAGE_READWRITE));
     }
@@ -52,7 +52,14 @@ int main() {
         put(chunk + index * 0x18 + 0x10, std::uint32_t{0});
         ++index;
     }
-    put(image + GWorld, wp);
+    // World comes from GEngine->GameViewport->World; a missing viewport means no world.
+    alignas(8) static unsigned char engine[0xC18]{}, viewport[0x80]{};
+    auto ep = reinterpret_cast<std::uintptr_t>(engine), vp = reinterpret_cast<std::uintptr_t>(viewport);
+    put(image + GEngine, ep);
+    assert(current_world() == 0);
+    put(ep + 0xC10, vp);
+    put(vp + 0x78, wp);
+    assert(current_world() == wp);
     put(wp + 0x30, lp);
     put(lp + 0xC0, wp);
     put(lp + 0x2B0, sp);
@@ -70,9 +77,9 @@ int main() {
     }
     assert(code_matches());
     assert(!registry_ready()); // Name pool not mapped yet.
-    assert(VirtualAlloc(reinterpret_cast<void*>((image + 0x9CA1280) & ~0xFFFULL), 4096, MEM_COMMIT, PAGE_READWRITE));
+    assert(VirtualAlloc(reinterpret_cast<void*>((image + NamePool) & ~0xFFFULL), 4096, MEM_COMMIT, PAGE_READWRITE));
     alignas(8) unsigned char names[64]{};
-    put(image + 0x9CA1280 + 0x10, reinterpret_cast<std::uintptr_t>(names));
+    put(image + NamePool + 0x10, reinterpret_cast<std::uintptr_t>(names));
     put(reinterpret_cast<std::uintptr_t>(names), static_cast<std::uint16_t>(4 << 6));
     std::memcpy(names + 2, "None", 4);
     assert(registry_ready());

@@ -8,7 +8,7 @@ struct EncounterRatio {
 // class check. Called only on the game's window thread, never the worker.
 static std::uintptr_t native_map_player() {
     using Getter = std::uintptr_t (*)();
-    return reinterpret_cast<Getter>(image + 0x505A0E0)();
+    return reinterpret_cast<Getter>(image + MapPlayerGetter)();
 }
 static std::uintptr_t (*query_map_player)() = native_map_player;
 static bool encounter_ratio(std::uintptr_t world, EncounterRatio& ratio) {

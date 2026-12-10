@@ -14,7 +14,7 @@ static BOOL counted_read(HANDLE p,LPCVOID address,LPVOID output,SIZE_T size,SIZE
 
 int main() {
     image=reinterpret_cast<std::uintptr_t>(VirtualAlloc(nullptr,0xA000000,MEM_RESERVE,PAGE_READWRITE));
-    assert(image); for(auto offset:{GObjects,GWorld}) assert(VirtualAlloc(reinterpret_cast<void*>((image+offset)&~0xFFFULL),4096,MEM_COMMIT,PAGE_READWRITE));
+    assert(image); for(auto offset:{GObjects,GEngine}) assert(VirtualAlloc(reinterpret_cast<void*>((image+offset)&~0xFFFULL),4096,MEM_COMMIT,PAGE_READWRITE));
     alignas(8) unsigned char objects[15][0x600]{},slots[15][0x18]{};
     std::uintptr_t at[15]{},chunk=reinterpret_cast<std::uintptr_t>(slots);
     auto put=[](std::uintptr_t p,auto value) { std::memcpy(reinterpret_cast<void*>(p),&value,sizeof(value)); };
@@ -35,7 +35,9 @@ int main() {
     put(at[11]+0x10,at[10]); put(at[11]+0x20,at[9]);
     put(at[11]+0x38,at[13]); // Current task is gameplay, cached title is inactive.
     put(at[6]+0x20,at[11]);
-    put(image+GWorld,at[8]); put(at[8]+0x228,at[9]);
+    alignas(8) static unsigned char engine[0xC18]{},viewport[0x80]{};
+    put(image+GEngine,reinterpret_cast<std::uintptr_t>(engine)); put(reinterpret_cast<std::uintptr_t>(engine)+0xC10,reinterpret_cast<std::uintptr_t>(viewport));
+    put(reinterpret_cast<std::uintptr_t>(viewport)+0x78,at[8]); put(at[8]+0x228,at[9]);
     cutscene::object_name=[](std::uint64_t n) {
         switch(n) {
         case 1:return std::wstring(L"CPP_WBP_MainMenuLayout");
@@ -90,10 +92,10 @@ int main() {
     put(at[4]+0x3E0,(unsigned char)0);
     refresh_indicator_screen(); assert(!native_indicator_screen());
     // Raw FName reads use the same pool layout verified by the live probe.
-    assert(VirtualAlloc(reinterpret_cast<void*>((image+0x9CA1280)&~0xFFFULL),4096,MEM_COMMIT,PAGE_READWRITE));
+    assert(VirtualAlloc(reinterpret_cast<void*>((image+NamePool)&~0xFFFULL),4096,MEM_COMMIT,PAGE_READWRITE));
     alignas(8) unsigned char names[512]{};
     auto names_at=reinterpret_cast<std::uintptr_t>(names);
-    put(image+0x9CA1280+0x10,names_at);
+    put(image+NamePool+0x10,names_at);
     constexpr char label[]="CPP_TaskManager";
     put(names_at+16,static_cast<std::uint16_t>((sizeof(label)-1)<<6));
     std::memcpy(names+18,label,sizeof(label)-1);

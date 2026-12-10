@@ -13,9 +13,12 @@
 
 // Layout reference: PolarWizard/final-fantasy-resonance-fix,
 // commit 0f5bc2c4bab2b1680c59d8d1c2135253ae14c0df. No SDK code linked.
-static constexpr std::uintptr_t GWorld = 0x9AA0540, GObjects = 0x9D84DD0;
+// Addresses re-found for Steam build 27109489 by signature and class name.
+// GWorld is not used: the world comes from GEngine->GameViewport->World.
+static constexpr std::uintptr_t GEngine = 0x9F1A848, GObjects = 0x9D89F50, NamePool = 0x9CA6400;
+static constexpr std::uintptr_t BattleLookup = 0x4F3D970, MapPlayerGetter = 0x505CC50, AppendString = 0x1376460;
 static constexpr char ExpectedHash[] =
-    "b8c588e46ebadbe37feca7bdf2da0ae63a8538099d14a53ec0c2241b086e5ffa";
+    "b0b3829b3aceeba7767656b7ede8aff6eb4c6e4d565e543b3ed15a3488e84221";
 static HMODULE module;
 static std::atomic<HWND> window{nullptr};
 static HHOOK message_hook;
@@ -65,6 +68,14 @@ static bool live(std::uintptr_t ptr, Object& obj, std::uint32_t& serial, bool al
         read(slot + 0x10, serial);
 }
 
+// UEngine::GameViewport (+0xC10) -> UGameViewportClient::World (+0x78).
+// Callers validate the result with live() before using it.
+static std::uintptr_t current_world() {
+    std::uintptr_t engine = 0, viewport = 0, world = 0;
+    if (!read(image + GEngine, engine) || !read(engine + 0xC10, viewport) || !read(viewport + 0x78, world)) return 0;
+    return world;
+}
+
 #include "cutscene.hpp"
 static bool (*query_cutscene)(bool&) = reflected_cutscene;
 #include "battle.hpp"
@@ -87,7 +98,7 @@ static bool timing(Timing& t) {
     std::uintptr_t world = 0, level = 0, owner = 0, settings = 0;
     Object obj{};
     std::uint32_t serial = 0;
-    if (!read(image + GWorld, world) || !live(world, obj, serial) ||
+    if (!(world = current_world()) || !live(world, obj, serial) ||
         !read(world + 0x30, level) || !live(level, obj, serial) ||
         !read(level + 0xC0, owner) || owner != world ||
         !read(level + 0x2B0, settings) || !live(settings, obj, serial) || obj.outer != level)
@@ -246,9 +257,10 @@ static LRESULT CALLBACK on_message(int code, WPARAM removed, LPARAM data) {
 // match; a patch that moved code leaves the mod idle instead of crashing.
 struct Signature { std::uintptr_t rva; unsigned char bytes[16]; const char* what; };
 static constexpr Signature signatures[]{
-    {0x4F3BA80, {0x48,0x89,0x5c,0x24,0x08,0x57,0x48,0x83,0xec,0x20,0x48,0x8d,0xb9,0x28,0x09,0x00}, "battle subsystem lookup"},
-    {0x505A0E0, {0x48,0x83,0xec,0x28,0x48,0x8b,0x05,0xdd,0xb5,0xeb,0x04,0x48,0x85,0xc0,0x74,0x5e}, "map player getter"},
-    {0x13763A0, {0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xec,0x20,0x80}, "name formatter"},
+    {BattleLookup, {0x48,0x89,0x5c,0x24,0x08,0x57,0x48,0x83,0xec,0x20,0x48,0x8d,0xb9,0x28,0x09,0x00}, "battle subsystem lookup"},
+    // Includes the RIP displacement to GEngine, so this also vouches for GEngine.
+    {MapPlayerGetter, {0x48,0x83,0xec,0x28,0x48,0x8b,0x05,0xed,0xdb,0xeb,0x04,0x48,0x85,0xc0,0x74,0x5e}, "map player getter"},
+    {AppendString, {0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xec,0x20,0x80}, "name formatter"},
 };
 static bool code_matches() {
     for (const auto& signature : signatures) {
@@ -326,12 +338,12 @@ static DWORD WINAPI start(void*) {
     wchar_t logpath[MAX_PATH];
     std::swprintf(logpath, MAX_PATH, L"%lsresonance_boosters.log", path);
     logfile = _wfopen(logpath, L"w");
-    log("Resonance Game Boosters 1.2.0 starting; F1 Turbo Mode; F2 Supercharge; F3 Encounter Rate; F4 Off/Auto-Battle/Auto-Battle and Complete; F5 HUD Hide/Show.");
+    log("Resonance Game Boosters 1.2.1 starting; F1 Turbo Mode; F2 Supercharge; F3 Encounter Rate; F4 Off/Auto-Battle/Auto-Battle and Complete; F5 HUD Hide/Show.");
     if (!GetPrivateProfileIntW(L"Speed", L"Enabled", 1, config_path)) { log("Disabled in config."); return 0; }
     image = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
     if (!known_executable()) {
         if (!GetPrivateProfileIntW(L"Speed", L"AllowUnknownExecutable", 0, config_path)) {
-            log("Unsupported executable SHA256: this game build is not the one this mod was made for (Steam build 24250053). "
+            log("Unsupported executable SHA256: this game build is not the one this mod was made for (Steam build 27109489). "
                 "The mod stays idle: no hook, no game memory reads or writes. Wait for a mod update, or set "
                 "AllowUnknownExecutable=1 to continue if the game code the mod relies on is unchanged.");
             return 0;
